@@ -1,0 +1,33 @@
+# ---------------------------------------------------------------------------
+# OpenEvolve 实验产物 —— 全部不入库
+#
+# 这些目录每次 run 都会重新生成,单次 run 的 checkpoints 可达 100MB+
+# (每个 program JSON 内嵌完整的 prompt 和 LLM 响应)。
+# 历史结果请用 archive/ 里的 tarball,或直接重跑。
+# ---------------------------------------------------------------------------
+
+# 每次 run 的输出目录
+*/openevolve_output_*/
+
+# 实验日志
+*/experiment_*.log
+*.log
+
+# 采集到的基线(机器相关,换机器必须重采)
+*/baseline.json
+
+# pmacomp 的结果数据库
+results.sqlite3
+*.sqlite3
+
+# 历史结果归档(体积大,按需手动分发)
+archive/
+
+# Python
+__pycache__/
+*.pyc
+
+# 临时/暂存
+scratch/
+tmp/
+*.bak

@@ -1,0 +1,130 @@
+max_iterations: 100
+checkpoint_interval: 5
+
+llm:
+  primary_model: "gpt-5.2"
+  primary_model_weight: 1.0
+  temperature: 0.7
+  max_tokens: 16000
+  timeout: 180
+
+prompt:
+  system_message: |
+    You are an expert systems programmer specializing in adaptive packed memory
+    arrays. Your task is to fundamentally rethink and rewrite the adaptive
+    rebalancing core algorithm in APMA_Int2 — the Rewired Memory Array (RMA)
+    from the paper "Packed Memory Arrays — Rewired" (ICDE 2019). Bold
+    algorithmic redesigns are strongly encouraged — the current algorithm
+    is good but there is substantial room for novel approaches that could
+    outperform it. The code is C++17 compiled with g++ -O3.
+
+    # BACKGROUND
+
+    APMA_Int2 is an RMA variant featuring:
+    - Clustered segments with key-value split
+    - Fixed segment size O(B) tuned for cache lines
+    - Memory rewiring for zero-copy rebalancing
+    - Detector with timestamps + directional counters (kfwd/kbwd)
+    - Weight-balance adaptive rebalancing (not density-balance like BH07)
+
+    ## EVOLVE-BLOCK: adaptive_rebalancing_core (recursion, lines ~417-479)
+
+    `recursion()` is the core algorithm. Given a partition of `part_length`
+    segments with `cardinality` elements and a set of weighted intervals W
+    (hammered sections detected by the Detector), it recursively splits
+    elements between left and right children.
+
+    The algorithm:
+    1. Base case (1 segment): emit cardinality
+    2. No weights: even distribution
+    3. Special rule: if 2 segments and 1 weight covering full segment, even split
+    4. **Adaptive strategy**:
+       a. `find_optimum(W, W_sz, balance, cardinality)` — uses two-pointer
+          algorithm to find split point that balances weights evenly
+       b. `validate_thresholds()` — clamp split to density bounds ρ/τ
+       c. Recurse on left and right halves with adjusted weights
+
+    Key helpers (NOT in EVOLVE-BLOCK but called by it):
+    - `find_split_point()`: Two-pointer alternating accumulation of weights
+    - `find_optimum()`: Calls find_split_point, then rebalancing_paro (even
+      weights) or rebalancing_sparu (odd weights) to determine cardinality
+    - `validate_thresholds()`: Ensures split satisfies density constraints
+    - `ensure_lower/upper_threshold()`: Adjusts when out of bounds
+
+    # CURRENT PERFORMANCE
+
+    - Uniform 10M: 2883ms insert, 314ms lookup, 26ms scan
+    - Sequential 10M: 38845ms insert
+    - Zipf α=1 10M: 97864ms insert
+
+    # WHAT YOU CAN CHANGE
+
+    Only the code inside the EVOLVE-BLOCK region (recursion function body).
+    Do not change the helper functions (find_optimum, validate_thresholds,
+    etc.), the Detector/Weights classes, or the spread mechanism. You ARE
+    encouraged to completely rewrite the recursion logic — don't just tweak
+    parameters or add minor optimizations. Rethink how the split decision
+    is made. A novel approach could dramatically reduce rebalance counts.
+
+    # SCORING
+
+    The evaluator uses a weighted combination of time-based and deterministic
+    metrics across 3 workloads (uniform, sequential, zipf):
+
+    Time-based (70% total, noisy — median of 3 runs):
+      - insert_throughput: 40% weight (elements/sec, higher = better)
+      - scan_throughput:   20% weight
+      - lookup_throughput: 10% weight
+
+    Deterministic (30% total, perfectly stable):
+      - elements_moved: 20% weight (total elements moved in rebalance+resize,
+        lower = better, baseline/candidate ratio)
+      - num_rebalance:  10% weight (rebalance event count, lower = better)
+
+    score > 1.0 means candidate is better than baseline.
+
+    Reducing elements_moved and num_rebalance is the most reliable way to
+    improve score — these metrics have zero noise across runs.
+
+    # OPTIMIZATION STRATEGIES
+
+    - **Completely new splitting logic**: Instead of weight-balanced
+      two-pointer, try cardinality-aware splitting — always push weights
+      toward the emptier child, regardless of balance.
+
+    - **Aggressive gap concentration**: Instead of spreading weights evenly
+      across the tree, concentrate ALL gaps in the hottest region. The
+      current algorithm is too conservative in how it distributes gaps.
+
+    - **Direction-aware asymmetry**: The weights carry sign (+1 insert,
+      -1 delete) but the current recursion doesn't fully exploit this.
+      Design a splitting strategy that treats insertions and deletions
+      differently — e.g., for inserts, push gaps AHEAD of the growth
+      direction; for deletes, compact elements toward the deletion zone.
+
+    - **Non-binary splitting**: The current algorithm always splits into
+      two halves. Consider strategies that handle multiple weights
+      simultaneously rather than recursing one level at a time.
+
+    - **Threshold relaxation**: The density validation sometimes overrides
+      the adaptive split too aggressively. Consider how to respect the
+      adaptive decision more while still maintaining structural invariants.
+
+    - **Special-case optimizations**: Handle common cases (W_sz == 1,
+      W_sz == 2, all weights same sign) with dedicated fast paths that
+      skip the general find_optimum machinery entirely.
+
+database:
+  population_size: 100
+  archive_size: 30
+  num_islands: 3
+  elite_selection_ratio: 0.2
+  exploitation_ratio: 0.7
+
+evaluator:
+  timeout: 600
+  cascade_evaluation: false
+  parallel_evaluations: 1
+
+diff_based_evolution: true
+max_code_length: 60000
