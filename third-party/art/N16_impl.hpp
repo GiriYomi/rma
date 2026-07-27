@@ -1,7 +1,11 @@
 #include <assert.h>
 #include <algorithm>
 #include "N.h"
+#if defined(__aarch64__) || defined(__ARM_NEON) || defined(_M_ARM64)
+#include "sse2neon_min.hpp"   // ARM: 用 NEON 实现所需的那几个 SSE2 intrinsic
+#else
 #include <emmintrin.h> // x86 SSE intrinsics
+#endif
 
 namespace ART_unsynchronized {
     const uint8_t N16_shrink = 3;
