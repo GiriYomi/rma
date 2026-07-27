@@ -169,6 +169,8 @@ bool PackedMemoryArray::rebalance(size_t segment_id, int64_t* key, int64_t* valu
     // do we need a spread or a resize operation?
     const bool is_spread = (is_insert && density <= theta) || (!is_insert && density >= rho);
     const bool is_resize = !is_spread; // of course, either one or the other!
+    if(is_spread) { m_metrics.num_rebalance++; m_metrics.elements_moved += num_elements_after; }
+    else { m_metrics.num_resize++; m_metrics.elements_moved += num_elements_after; }
     const bool use_rewiring = is_spread && m_storage.m_memory_keys != nullptr &&
             (window_length * m_storage.m_segment_capacity * sizeof(int64_t) >= m_storage.m_memory_keys->get_extent_size());
 //    constexpr bool use_rewiring = false;

@@ -300,6 +300,8 @@ bool APMA_BH07_v2::rebalance(size_t segment_id, int64_t* key, int64_t* value){
     const size_t num_elements_current =num_elements_after -1; /* -1: the new key has not been inserted yet */
 
     if(is_spread){
+        m_metrics.num_rebalance++;
+        m_metrics.elements_moved += num_elements_current;
         // adaptive strategy
         PROFILER_APMA_START
         VectorOfPartitions partitions = apma_partitions(height, num_elements_after, window_start, window_length, false, true);
@@ -320,6 +322,8 @@ bool APMA_BH07_v2::rebalance(size_t segment_id, int64_t* key, int64_t* value){
         }
         PROFILER_SPREAD_STOP
     } else { // resize
+        m_metrics.num_resize++;
+        m_metrics.elements_moved += num_elements_current;
         m_storage.m_height++; // implicitly regenerate the thresholds at the next call of thresholds()
 
         /**

@@ -220,6 +220,10 @@ public:
 
     // Memory footprint (excl. rewired segments)
     size_t memory_footprint() const override;
+
+    // Deterministic metrics
+    mutable Metrics m_metrics;
+    virtual Metrics get_metrics() const override { return m_metrics; }
 };
 
 }}} // pma::adaptive::int2

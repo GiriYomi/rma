@@ -163,6 +163,10 @@ public:
 
     // Dump the content of the data structure to stdout (for debugging purposes)
     virtual void dump() const override;
+
+    // Deterministic metrics
+    mutable Metrics m_metrics;
+    virtual Metrics get_metrics() const override { return m_metrics; }
 };
 
 

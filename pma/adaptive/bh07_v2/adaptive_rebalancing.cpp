@@ -96,6 +96,7 @@ VectorOfPartitions AdaptiveRebalancing::partitions(APMA_BH07_v2* instance, int h
     return partitions;
 }
 
+// EVOLVE-BLOCK-START: adaptive_rebalancing_core
 void AdaptiveRebalancing::compute_rec(APMA_BH07_v2* instance, VectorOfPartitions& partitions, int64_t partitions_base_adjustment, int height, size_t cardinality, size_t segment_start, size_t num_segments, const vector<PermutedItem>& weights, size_t weights_start, size_t weights_length, bool resize, bool can_fill_segments){
     COUT_DEBUG("--- apma_compute_partitions_rec ---");
     COUT_DEBUG("segment_start: " << segment_start << ", segment_length: " << num_segments << ", cardinality: " << cardinality <<
@@ -225,5 +226,6 @@ void AdaptiveRebalancing::compute_rec(APMA_BH07_v2* instance, VectorOfPartitions
         compute_rec(instance, partitions, partitions_base_adjustment, height -1, cardinality_right, segment_start + segment_split, num_segments - segment_split, weights, weights_split, weights_length - weights_split, resize, can_fill_segments);
     }
 }
+// EVOLVE-BLOCK-END: adaptive_rebalancing_core
 
 }}} // pma::adaptive::bh07_v2

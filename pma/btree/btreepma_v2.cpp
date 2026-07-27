@@ -137,6 +137,7 @@ void BTreePMA_v2::storage_thresholds(size_t height, double& out_a, double& out_b
     out_b = t_0 + 0.25 * diff;
 }
 
+// EVOLVE-BLOCK-START: rebalance_and_spread
 void BTreePMA_v2::storage_rebalance(Leaf* leaf, size_t index_leaf, size_t index_insert) {
     size_t segment_id = index_insert / storage.m_segment_capacity;
     if(!storage_is_segment_full(segment_id)){ return; } // no rebalance is necessary
@@ -179,8 +180,12 @@ void BTreePMA_v2::storage_rebalance(Leaf* leaf, size_t index_leaf, size_t index_
     }
 
     if(density >= theta){
+        m_metrics.num_resize++;
+        m_metrics.elements_moved += storage.m_cardinality;
         storage_resize();
     } else {
+        m_metrics.num_rebalance++;
+        m_metrics.elements_moved += num_elements;
         storage_spread(leaf, index_leaf, num_elements, window_start, window_length);
     }
 }
@@ -271,6 +276,7 @@ void BTreePMA_v2::storage_spread(Leaf* leaf, size_t index_leaf, size_t num_eleme
     // copy the elements back from the workspace to the PMA
     memcpy(storage.m_elements + window_start * storage.m_segment_capacity, workspace, window_length * storage.m_segment_capacity * sizeof(element_t));
 }
+// EVOLVE-BLOCK-END: rebalance_and_spread
 
 
 void BTreePMA_v2::storage_resize(){
@@ -566,6 +572,7 @@ void BTreePMA_v2::index_leaf_augment(Leaf* leaf, size_t pos){
     leaf->N++;
 }
 
+// EVOLVE-BLOCK-START: insert_and_shift
 void BTreePMA_v2::insert_storage(Leaf* leaf, size_t index_leaf, int64_t key, int64_t value){
     uint64_t* values_leaf = values(leaf);
     size_t pos = values_leaf[index_leaf];
@@ -644,6 +651,7 @@ void BTreePMA_v2::storage_shift_right(Leaf* leaf, size_t index_leaf, size_t star
         }
     }
 }
+// EVOLVE-BLOCK-END: insert_and_shift
 
 template<bool value>
 void BTreePMA_v2::storage_set_presence(size_t position){

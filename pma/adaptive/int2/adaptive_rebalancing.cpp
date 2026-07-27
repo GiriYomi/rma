@@ -84,6 +84,7 @@ void AdaptiveRebalancing::move_detector_info(int segment_id, int destination){
     }
 }
 
+// EVOLVE-BLOCK-START
 AdaptiveRebalancing::FindSplitPointResult
 AdaptiveRebalancing::find_split_point(Interval* weights, size_t weights_sz, int balance_total){
     assert(weights_sz > 0 && "Empty array weights");
@@ -124,7 +125,7 @@ AdaptiveRebalancing::find_split_point(Interval* weights, size_t weights_sz, int 
 
     return { i, balance_left };
 }
-
+// EVOLVE-BLOCK-END
 
 int AdaptiveRebalancing::rebalancing_paro(Interval* weights, size_t weights_sz, int index_split, size_t cardinality){
     COUT_DEBUG("weights_sz: " << weights_sz << ", index_split: " << index_split);
@@ -413,6 +414,7 @@ Optimum AdaptiveRebalancing::validate_thresholds(size_t part_length, size_t heig
     }
 }
 
+// EVOLVE-BLOCK-START: adaptive_rebalancing_core
 void AdaptiveRebalancing::recursion(size_t part_start, size_t part_length, int height, Interval* W, size_t W_sz, int balance, size_t cardinality){
 #if defined(DEBUG) /* Header for debug */
     cout << "[AdaptiveRebalancing::recursion] -";
@@ -475,6 +477,7 @@ void AdaptiveRebalancing::recursion(size_t part_start, size_t part_length, int h
 
     }
 }
+// EVOLVE-BLOCK-END: adaptive_rebalancing_core
 
 // Dump the computed partition, for debug only
 void AdaptiveRebalancing::dump(std::ostream& out) const {

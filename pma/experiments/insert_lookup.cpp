@@ -108,6 +108,16 @@ void ExperimentInsertLookup::run() {
     }
     assert(interface->size() == N_inserts);
 
+    // Output deterministic metrics
+    {
+        auto m = pma->get_metrics();
+        cout << "METRICS_START" << endl;
+        cout << "num_rebalance " << m.num_rebalance << endl;
+        cout << "num_resize " << m.num_resize << endl;
+        cout << "elements_moved " << m.elements_moved << endl;
+        cout << "METRICS_END" << endl;
+    }
+
     if(N_lookups > 0){
         size_t seed_lookups = ARGREF(uint64_t, "seed_lookups");
         cout << "Searching " << N_lookups << " elements ..." << endl;

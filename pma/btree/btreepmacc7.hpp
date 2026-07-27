@@ -376,6 +376,10 @@ public:
 
     // Memory footprint
     virtual size_t memory_footprint() const override;
+
+    // Deterministic metrics
+    mutable Metrics m_metrics;
+    virtual Metrics get_metrics() const override { return m_metrics; }
 };
 
 } // namespace pma

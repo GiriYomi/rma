@@ -649,6 +649,7 @@ void BTreePMACC7::insert_common(size_t segment_id, int64_t key, int64_t value){
     }
 }
 
+// EVOLVE-BLOCK-START: storage_insert
 bool BTreePMACC7::storage_insert_unsafe(size_t segment_id, int64_t key, int64_t value){
     assert(m_storage.m_segment_sizes[segment_id] < m_storage.m_segment_capacity && "This segment is full!");
 
@@ -700,6 +701,7 @@ bool BTreePMACC7::storage_insert_unsafe(size_t segment_id, int64_t key, int64_t 
 
     return minimum;
 }
+// EVOLVE-BLOCK-END: storage_insert
 
 void BTreePMACC7::spread_insert_unsafe(int64_t* __restrict keys_from, int64_t* __restrict values_from, int64_t* __restrict keys_to, int64_t* __restrict values_to, size_t num_elements, int64_t new_key, int64_t new_value){
     size_t i = 0;
@@ -1043,6 +1045,7 @@ public:
  *   Rebalance                                                               *
  *                                                                           *
  *****************************************************************************/
+// EVOLVE-BLOCK-START: rebalance
 void BTreePMACC7::rebalance(size_t segment_id, int64_t* key, int64_t* value){
     assert(((key && value) || (!key && !value)) && "Either both key & value are specified (insert) or none of them is (delete)");
     const bool is_insert = key != nullptr;
@@ -1102,11 +1105,15 @@ void BTreePMACC7::rebalance(size_t segment_id, int64_t* key, int64_t* value){
 
         // if this is due to an insertion, num_elements is already +1 for the key being inserted
         COUT_DEBUG("--SPREAD--");
+        m_metrics.num_rebalance++;
+        m_metrics.elements_moved += num_elements;
         profiler.spread_start(window_length);
         spread(num_elements, window_start, window_length, spread_insert_ptr);
         profiler.spread_stop();
     } else {
         COUT_DEBUG("--RESIZE--");
+        m_metrics.num_resize++;
+        m_metrics.elements_moved += m_storage.m_cardinality;
 
 #if defined(PROFILING)
         if(is_insert)
@@ -1122,6 +1129,7 @@ void BTreePMACC7::rebalance(size_t segment_id, int64_t* key, int64_t* value){
 #endif
     }
 }
+// EVOLVE-BLOCK-END: rebalance
 
 void BTreePMACC7::resize(int64_t* new_key, int64_t* new_value){
     const bool is_insert = new_key != nullptr;

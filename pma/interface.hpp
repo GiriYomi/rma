@@ -25,6 +25,15 @@
 
 namespace pma {
 
+/**
+ * Deterministic metrics collected during operation, for evaluator use.
+ */
+struct Metrics {
+    uint64_t num_rebalance = 0;    // number of spread (rebalance) operations
+    uint64_t num_resize = 0;       // number of resize operations
+    uint64_t elements_moved = 0;   // total elements moved/copied during spreads+resizes
+};
+
 // Forward declaration
 struct Iterator;
 
@@ -106,6 +115,12 @@ public:
      * Dump the content of the container to stdout, for debugging purposes
      */
     virtual void dump() const = 0;
+
+    /**
+     * Return deterministic metrics (rebalance/resize counts, elements moved).
+     * Default returns zeroes; implementations override to provide real data.
+     */
+    virtual Metrics get_metrics() const { return Metrics{}; }
 };
 
 /**
