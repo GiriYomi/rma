@@ -1,0 +1,2 @@
+/review.sh text eol=lf
+/evolve/**/*.sh text eol=lf

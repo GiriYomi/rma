@@ -1,0 +1,8 @@
+name: dgap_evolve
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - openevolve==0.2.26

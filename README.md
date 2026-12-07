@@ -1,46 +1,34 @@
----
-Introduction
----
+# Rewired Memory Arrays and OpenEvolve
 
-This is the source code of the sequential implementation and of the experiments featured in the paper ''Packed memory arrays - Rewired'' [1]. It 
-consists of a single program, `pmacomp`, inclusive of the data structures tested and the code to run the simulations.
-Since the program makes use of a few O.S. dependent constructs (`libnuma`, `memfd_create`), it only supports Linux.
+This repository contains the Linux benchmark from *Packed Memory Arrays: Rewired* [1] and a later OpenEvolve study of four packed memory array (PMA) implementations. It runs insert, lookup, and range-query workloads through one benchmark executable, `pmacomp`.
 
-The driver `pmacomp` and the developed data structures are licensed under the GPL v3 terms. Still, the source code contains some third-party data structures, 
-included for comparison purposes, that may be licensed according to different terms.
+## Review the study
 
-Note: a parallel implementation of Rewired Memory Arrays has been presented in [2], the [source code is also available on github](https://github.com/cwida/rma_concurrent).
+Read the [two-page research brief](OPENEVOLVE_HANDOFF.pdf) for the study findings and next steps.
 
-
----
-Build
----
-
-Requirements:
-* Linux kernel v4.17+
-* Autotools, [Autoconf 2.69+](https://www.gnu.org/software/autoconf/)
-* A C++17 compliant compiler. We tested it with Clang 6, Clang 7 and GCC 8.2.
-* libnuma 2.0+
-* [libpapi 5.5+](http://icl.utk.edu/papi/)
-* As in [3], memory rewiring is performed on [huge pages](https://www.kernel.org/doc/Documentation/vm/hugetlbpage.txt). Its support may need to be explicitly enabled by a privileged user. In our environment, we set:
 ```bash
-echo 4294967296 > /proc/sys/vm/nr_overcommit_hugepages
-echo 1 > /proc/sys/vm/overcommit_memory
+bash review.sh
 ```
 
-To compile the whole suite of experiments use:
-```
-autoreconf -iv
-mkdir build && cd build
-../configure --enable-optimize --disable-debug
-make -j
+This checks the source and audit files and prints the study status. It works from a source archive or Git checkout with Bash and common command-line tools, without a build or an API key.
+
+The July 2026 audit invalidated the documented March evolution batch. It found an evaluator that awarded a high score to a program storing zero elements, plus large timing variation between CPU core types. The project has zero validated speedups. Start with the [experiment overview](evolve/README.md), then read sections 7 and 10 of the [audit](evolve/HANDOFF.md) for the evidence and section 11 for the repair and rerun plan.
+
+## Build and smoke test
+
+Use Linux or WSL 2 with Autoconf 2.69 or later, GNU Make, a C++17 compiler, and GNU coreutils. On Debian or Ubuntu, the build tools are in the `autoconf` and `build-essential` packages. NUMA and PAPI support are optional.
+
+```bash
+bash review.sh smoke
 ```
 
-There is no "install" target.
+The command builds `build/pmacomp` if needed and writes the build log to `build/review-build.log`. The smoke test builds a `btree_pma_v2` index over 10,000 generated keys and checks range-query results. Its SQLite database stays in a temporary directory. This exercises the C++ baseline and requires no LLM access.
 
----
-Running the driver
----
+For the original machine settings and the historical OpenEvolve environment, see the [experiment setup](evolve/README.md#historical-evolution-environment).
+
+## Running the upstream driver
+
+The upstream memory-rewiring experiments used huge pages [3]. The [parallel implementation](https://github.com/cwida/rma_concurrent) corresponds to the later paper [2]. The benchmark is GPL v3. Bundled third-party code has its own license terms.
 
 All experiments were executed through the driver. The general invocation pattern is:
 ```
